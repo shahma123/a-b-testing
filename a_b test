@@ -1,0 +1,80 @@
+import pandas as pd
+import numpy as np
+from scipy import stats
+
+# ==========================================
+# STEP 1: Simulate the Data
+# ==========================================
+print("Generating simulated A/B test data...")
+
+np.random.seed(42) # This ensures we get the same random numbers every time we run it
+
+# Group A: Standard Price ($50)
+# Let's say 4% of 1000 people buy the product
+n_A = 1000
+conversions_A = np.random.binomial(1, 0.04, n_A) # 1 means bought, 0 means didn't buy
+revenue_A = conversions_A * 50
+
+# Group B: Discount Price ($45)
+# Let's say 5.5% of 1000 people buy the product (the discount worked a bit!)
+n_B = 1000
+conversions_B = np.random.binomial(1, 0.055, n_B)
+revenue_B = conversions_B * 45
+
+# Combine this into a Pandas DataFrame (like a spreadsheet in Python)
+data = pd.DataFrame({
+    'User_ID': range(1, 2001),
+    'Group': ['A'] * n_A + ['B'] * n_B,
+    'Revenue': np.concatenate([revenue_A, revenue_B])
+})
+
+print("Data generated successfully! Here are the first 5 rows:")
+print(data.head())
+print("-" * 30)
+
+# ==========================================
+# STEP 2: Analyze the Results (Calculate ARPV)
+# ==========================================
+print("Calculating Average Revenue Per Visitor (ARPV)...")
+
+# Calculate total revenue and ARPV for Group A
+rev_A_total = data[data['Group'] == 'A']['Revenue'].sum()
+arpv_A = data[data['Group'] == 'A']['Revenue'].mean()
+
+# Calculate total revenue and ARPV for Group B
+rev_B_total = data[data['Group'] == 'B']['Revenue'].sum()
+arpv_B = data[data['Group'] == 'B']['Revenue'].mean()
+
+print(f"Group A (Control - $50): Total Revenue = ${rev_A_total:.2f}, ARPV = ${arpv_A:.2f}")
+print(f"Group B (Variant - $45): Total Revenue = ${rev_B_total:.2f}, ARPV = ${arpv_B:.2f}")
+print("-" * 30)
+
+# ==========================================
+# STEP 3: The Statistical Test (T-test)
+# ==========================================
+print("Running the statistical T-test...")
+
+# Extract just the revenue numbers for each group
+group_a_data = data[data['Group'] == 'A']['Revenue']
+group_b_data = data[data['Group'] == 'B']['Revenue']
+
+# Run an independent t-test
+t_stat, p_value = stats.ttest_ind(group_b_data, group_a_data)
+
+print(f"P-Value: {p_value:.4f}")
+
+# ==========================================
+# STEP 4: Make a Recommendation
+# ==========================================
+print("-" * 30)
+print("CONCLUSION & RECOMMENDATION:")
+
+if p_value < 0.05:
+    print("The p-value is less than 0.05. The difference IS statistically significant!")
+    if arpv_B > arpv_A:
+        print("Recommendation: The 10% discount increased revenue significantly. Implement the $45 price.")
+    else:
+         print("Recommendation: The 10% discount decreased revenue significantly. Keep the $50 price.")
+else:
+    print("The p-value is greater than 0.05. The difference is NOT statistically significant.")
+    print("Recommendation: The discount did not prove to be reliably better. Keep the standard $50 price, or test a different strategy.")
